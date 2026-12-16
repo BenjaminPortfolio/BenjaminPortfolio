@@ -15,8 +15,8 @@ import styles from "./MapLoader.module.css";
  */
 export default function MapLoader({ position }) {
   return (
-    <div className={styles.float} style={position}>
-      <svg xmlns="http://www.w3.org/2000/svg" height={200} width={200}>
+    <div style={position}>
+      <svg height={200} width={200}>
         <g>
           <polygon
             transform="rotate(45 100 100)"

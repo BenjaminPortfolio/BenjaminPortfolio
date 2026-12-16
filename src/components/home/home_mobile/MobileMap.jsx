@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import MapItem from "../MapItem";
 import styles from "./MobileMap.module.css";
 
-export default function MobileMap({ mapItems, handleClick, treePositions }) {
-  const DEBUG_TREES = false;
+export default function MobileMap({ mapItems, handleClick }) {
   const [atBottom, setAtBottom] = useState(false);
 
   // Track scroll position — when the user reaches the bottom of the tall
@@ -81,19 +80,6 @@ export default function MobileMap({ mapItems, handleClick, treePositions }) {
           );
         })}
 
-        {/* tree positions */}
-        {treePositions.map((tree, i) => (
-          <img
-            key={i}
-            src="/assets/home/single_tree.svg"
-            style={{
-              ...tree,
-              outline: DEBUG_TREES ? `2px solid ${tree.debug}` : undefined,
-              background: DEBUG_TREES ? tree.debug : undefined,
-              opacity: DEBUG_TREES ? 0.6 : 1,
-            }}
-          />
-        ))}
       </div>
     </div>
   );

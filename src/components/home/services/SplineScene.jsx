@@ -3,7 +3,7 @@
 import { Suspense, lazy } from "react";
 const Spline = lazy(() => import("@splinetool/react-spline"));
 
-export function SplineScene({ scene, className, ...props }) {
+export function SplineScene({ scene, className }) {
   return (
     <Suspense
       fallback={
@@ -12,9 +12,7 @@ export function SplineScene({ scene, className, ...props }) {
         </div>
       }
     >
-      {/* Remaining props (onLoad, event callbacks, …) are forwarded so callers
-          can reach the Spline Application instance after it loads. */}
-      <Spline scene={scene} className={className} {...props} />
+      <Spline scene={scene} className={className} />
     </Suspense>
   );
 }

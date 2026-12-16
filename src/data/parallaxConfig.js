@@ -165,7 +165,7 @@ export const TEXT_CARDS = [
 
 // --- CTA BUTTON ---
 export const CTA_CONFIG = {
-  label: "✨ LET'S GET STARTED ✨",
+  label: "LET'S GET STARTED",
   href: "#contact", // Change to your target section or URL
   fadeInAt: 0.7, // scroll progress when button fades in
 };

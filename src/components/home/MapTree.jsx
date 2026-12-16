@@ -18,7 +18,7 @@ import styles from "./MapTree.module.css";
  */
 function MapTree({ position, theme, animate = true }) {
   return (
-    <div className={styles.float} style={position}>
+    <div style={position}>
       <div className={styles.container}>
         <div
           className={`${styles.tree} ${theme ? styles[theme] : ""} ${

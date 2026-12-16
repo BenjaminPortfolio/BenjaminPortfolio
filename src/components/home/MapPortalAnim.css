@@ -3,15 +3,6 @@
    match the literal ids (line-v1, line-v2, node-server, particles, ...) and
    class names (particle, p1..p9) set in the SVG in MapPortal.jsx. */
 
-#svg-global {
-  /* `zoom` forces a full layout recalc on every reflow; `transform: scale`
-     is compositor-only and much cheaper for an SVG that's animating
-     constantly (this loader isn't gated by any of the animation switches). */
-  transform: scale(1.2);
-  transform-origin: center;
-  overflow: visible;
-}
-
 @keyframes fade-particles {
   0%,
   100% {
