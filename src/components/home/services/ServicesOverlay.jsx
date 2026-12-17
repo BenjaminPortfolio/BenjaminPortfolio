@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { useVisualViewportHeight } from "../../../hooks/useVisualViewportHeight";
 import { SplineScene } from "./SplineScene";
+import { SplineErrorBoundary } from "./SplineErrorBoundary";
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Nunito:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap');
@@ -178,12 +179,6 @@ const CSS = `
   -webkit-mask-image:linear-gradient(to bottom, transparent 0%, #000 12%, #000 70%, transparent 100%);
   mask-image:linear-gradient(to bottom, transparent 0%, #000 12%, #000 70%, transparent 100%);
 }
-/* Desktop only — the character captures pointer input here, so Spline can
-   mouse-track and drag-to-orbit. Mobile turns this off (see the <=768px
-   block further down). */
-@media(min-width:769px){
-  .sv-hero-char, .sv-hero-char canvas{ touch-action:none; }
-}
 @keyframes charBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 
 /* floating skill orbs */
@@ -220,7 +215,7 @@ const CSS = `
 /* faint mountain silhouette bg */
 .sv-process-bg{
   position:absolute;bottom:0;left:0;right:0;height:90px;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 90'%3E%3Cpath d='M0 90 L0 55 L80 20 L160 55 L240 10 L320 50 L400 15 L480 45 L560 5 L640 40 L720 18 L800 48 L900 20 L900 90 Z' fill='rgba(200%2C225%2C248%2C0.22)'/%3E%3Cpath d='M0 90 L0 68 L100 38 L200 70 L300 35 L400 62 L500 30 L600 58 L700 34 L800 60 L900 40 L900 90 Z' fill='rgba(180%2C215%2C245%2C0.15)'/%3E%3C/svg%3E") no-repeat bottom/cover;
+  background:url("data:image/svg+xml,%3Csvg viewBox='0 0 900 90'%3E%3Cpath d='M0 90 L0 55 L80 20 L160 55 L240 10 L320 50 L400 15 L480 45 L560 5 L640 40 L720 18 L800 48 L900 20 L900 90 Z' fill='rgba(200%2C225%2C248%2C0.22)'/%3E%3Cpath d='M0 90 L0 68 L100 38 L200 70 L300 35 L400 62 L500 30 L600 58 L700 34 L800 60 L900 40 L900 90 Z' fill='rgba(180%2C215%2C245%2C0.15)'/%3E%3C/svg%3E") no-repeat bottom/cover;
   pointer-events:none;opacity:.9;
 }
 .sv-process-top{
@@ -378,11 +373,10 @@ const CSS = `
 
   /* Mobile — the character is display-only: no mouse/pointer tracking.
      pointer-events:none means the canvas never receives pointermove /
-     pointerdown, which is what Spline binds its mouse-hover / look-at
-     handlers to, and it also lets touches scroll the modal instead of being
-     swallowed by drag-to-orbit. The camera's hover-rotate can be bound to
-     the window object rather than the canvas, so that one is switched off
-     on the Spline instance in JS (see setSplineHoverTracking below). */
+     pointerdown / touch events at all, which is what Spline binds its
+     mouse-hover, look-at, and drag-to-orbit handlers to — so none of that
+     tracking can fire here. It also means touches pass through to scroll
+     the modal instead of being captured by the character. */
   .sv-hero-char, .sv-hero-char canvas{
     pointer-events:none;
     touch-action:auto;
@@ -613,31 +607,6 @@ function Stars({ n }) {
   );
 }
 
-/* ── SPLINE MOUSE TRACKING (desktop only) ── */
-const MOBILE_MQ = "(max-width: 768px)";
-
-/**
- * Spline binds its object-level mouse handlers (mouse hover / look-at /
- * follow) to the <canvas>, so `pointer-events:none` in the <=768px CSS block
- * is enough to silence those. The camera's own "hover rotate" is the
- * exception: depending on how the scene was authored the runtime binds it to
- * `window` instead of the canvas, where CSS can't reach it. Its handler is
- * gated on `hoverRotatePanMode`, so setting that to 0 stops the mouse-follow
- * while leaving drag-to-orbit and everything else intact.
- *
- * `_controls` is part of the runtime's published typings; guarded throughout
- * so a runtime change degrades to "tracking stays on" rather than a crash.
- */
-function setSplineHoverTracking(app, enabled, savedModeRef) {
-  const orbit = app?._controls?.orbitControls;
-  if (!orbit) return;
-
-  if (savedModeRef.current === null) {
-    savedModeRef.current = orbit.hoverRotatePanMode ?? 0;
-  }
-  orbit.hoverRotatePanMode = enabled ? savedModeRef.current : 0;
-}
-
 /* ── MAIN COMPONENT ── */
 export default function ServicesOverlay({ onClose }) {
   // JS-driven fallback for CSS dvh — ensures the modal tracks the actual
@@ -649,34 +618,6 @@ export default function ServicesOverlay({ onClose }) {
     viewportHeight > 0
       ? `${Math.max(viewportHeight * 0.85 - shellVerticalPadding, 400)}px`
       : undefined;
-
-  // Mouse tracking on the hero character is a desktop-only affordance.
-  const splineAppRef = useRef(null);
-  const hoverRotateModeRef = useRef(null);
-  const [isMobile, setIsMobile] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.matchMedia(MOBILE_MQ).matches;
-  });
-
-  // Keep isMobile in sync with the viewport (not just the value at mount), so
-  // a resize across the breakpoint turns tracking off/back on to match the CSS.
-  useEffect(() => {
-    const mql = window.matchMedia(MOBILE_MQ);
-    const handleChange = (e) => setIsMobile(e.matches);
-    mql.addEventListener("change", handleChange);
-    return () => mql.removeEventListener("change", handleChange);
-  }, []);
-
-  useEffect(() => {
-    setSplineHoverTracking(splineAppRef.current, !isMobile, hoverRotateModeRef);
-  }, [isMobile]);
-
-  // Spline's controls only exist once the scene has loaded, so the initial
-  // pass has to run from onLoad rather than from the effect above.
-  const handleSplineLoad = (app) => {
-    splineAppRef.current = app;
-    setSplineHoverTracking(app, !isMobile, hoverRotateModeRef);
-  };
 
   useEffect(() => {
     const id = "sv-css";
@@ -768,11 +709,12 @@ export default function ServicesOverlay({ onClose }) {
               <div className="sv-orb">
                 <i className="fas fa-palette" />
               </div>
-              <SplineScene
-                scene="https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode"
-                className="sv-hero-char"
-                onLoad={handleSplineLoad}
-              />
+              <SplineErrorBoundary>
+                <SplineScene
+                  scene="https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode"
+                  className="sv-hero-char"
+                />
+              </SplineErrorBoundary>
             </div>
           </div>
 

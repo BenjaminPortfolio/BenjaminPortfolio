@@ -13,10 +13,8 @@ import styles from "./MapPortal.module.css";
  */
 export default function MapPortal({ position }) {
   return (
-    <div className={styles.float} style={position}>
+    <div style={position}>
       <svg
-        id="svg-global"
-        xmlns="http://www.w3.org/2000/svg"
         fill="none"
         viewBox="0 0 94 136"
         height={136}
